@@ -184,6 +184,18 @@ h3.sem{font:600 12px var(--f-body);letter-spacing:.07em;text-transform:uppercase
 .gbtn.tool.c-b .ico{color:var(--blu)}
 .gbtn.tool .tx{font:600 11.5px/1.3 var(--f-body);letter-spacing:.06em}
 .m-list.wide{max-width:640px}
+.pjmb{justify-content:center;gap:16px;margin-bottom:12px}.pjmn{font:600 20px var(--f-disp);min-width:160px;text-align:center}
+.pjtitle{font:700 13.5px/1.45 var(--f-body);letter-spacing:.04em;text-align:center;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--s2);color:var(--yel);margin-bottom:12px}
+.pjf{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.pjt{min-width:560px}.pjt th{font-size:10px}.pjt td.w{white-space:nowrap;font-size:12.5px}
+.pjt td.tt{font-weight:600;font-variant-numeric:tabular-nums;color:var(--yel);padding:3px 8px}
+.pjt tr.yl td{background:var(--warn-soft)}.pjt td.off,.pjt tr.yl td.off{background:#d63a3a}.pjt td.off input{background:#a62727;border-color:#d63a3a;color:#fff}
+.pjt input{min-width:34px}.pjt .hd0{min-width:34px}
+.offb{width:100%;min-width:34px;padding:6px 2px;border-radius:7px;border:1px solid var(--line);background:var(--s2);color:var(--mut)}.offb.on{background:#d63a3a;border-color:#d63a3a;color:#fff;font-weight:600}
+.waic{display:inline-flex;width:16px;height:16px;vertical-align:-3px;margin-right:4px}.waic svg{width:100%;height:100%}
+.pjm .li{flex-wrap:wrap}
+.pjg{font:600 12px var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--yel);margin:18px 2px 8px;padding-top:12px;border-top:1px solid var(--line)}.pjg:first-child{margin-top:4px;border-top:0;padding-top:0}.panel>.pjg:first-of-type{margin-top:14px}
+
 .m-list .gbtn{max-width:none}
 .gbtn.big.c-b .ico{color:var(--blu)}.gbtn.big.c-y .ico{color:var(--yel)}.gbtn.big.c-g .ico{color:var(--grn)}
 .cnt{display:flex;gap:6px;font-size:12px}
@@ -291,7 +303,7 @@ const DEF_KBM=[22,26,26,26,26];
 const DEF_SET={tahun:'2026/2027',naik:'2027-07-01',lastNaik:'',wa:'',dNama:'',dMulai:'',dSelesai:'',dSem:'1',kbm:DEF_KBM,pen:DEF_PEN};
 const SEED=[['IBTIDA 1.A','Banin'],['IBTIDA 2.A','Banin'],['TSANAWI 1.A','Banin'],['TSANAWI 2.A','Banin'],['ALY 1.A','Banin'],['ALY 2.A','Banin'],['ALY 3.A','Banin'],
 ['IBTIDA 1.B','Banat'],['IBTIDA 2.B','Banat'],['IBTIDA 2.C','Banat'],['TSANAWI 1.B','Banat'],['TSANAWI 2.B','Banat'],['ALY 1.B','Banat'],['ALY 2.B','Banat'],['ALY 3.B','Banat']];
-const S={set:JSON.parse(JSON.stringify(DEF_SET)),classes:{},hist:{},files:{}};
+const S={set:JSON.parse(JSON.stringify(DEF_SET)),classes:{},hist:{},files:{},pj:{roster:null,months:{}}};
 const V={tab:'home',cid:null,sub:'abs',open:null,q:'',hid:null,del:null};
 let db=null,dl=null,loaded=false,dirty=false,saving=0,errMsg='';
 const timers={};
@@ -315,7 +327,7 @@ const clsList=g=>Object.values(S.classes).filter(c=>c.group===g).sort(byOrder);
 
 /* ---------- penyimpanan ---------- */
 const LS='mmi-tafaqquh-v1';
-function lsSave(){try{localStorage.setItem(LS,JSON.stringify({set:S.set,classes:S.classes,hist:S.hist}))}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({set:S.set,classes:S.classes,hist:S.hist,pj:S.pj}))}catch(e){}}
 function setSync(){const el=$('#sync');if(!el)return;
   const m=errMsg?['e',errMsg]:saving>0?['w','Menyimpan…']:db?['','Tersimpan di Chrome ini (offline)']:['w','Tersimpan di Chrome ini (offline)'];
   el.innerHTML='<span class="dot '+m[0]+'"></span>'+esc(m[1])}
@@ -344,7 +356,7 @@ function applyDocs(snap,target,col){
 async function init(){
   render(true);
   try{const c=window.claude;if(c){db=await c.use('db');dl=await c.use('downloads')}}catch(e){db=null}
-  if(!db){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');if(o.set)applySet(o.set);S.classes=o.classes||{};S.hist=o.hist||{}}catch(e){}
+  if(!db){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');if(o.set)applySet(o.set);S.classes=o.classes||{};S.hist=o.hist||{};if(o.pj&&o.pj.months)S.pj={roster:o.pj.roster||null,months:o.pj.months}}catch(e){}
     loaded=true;checkDauroh();setSync();render(true);return}
   const t=setTimeout(()=>{if(!loaded){loaded=true;errMsg='Data belum bisa dijangkau';setSync();render(true)}},10000);
   let lS=false,lC=false,chk=false;const done=()=>{if(!loaded){loaded=true;clearTimeout(t)}errMsg='';if(lS&&lC&&!chk){chk=true;checkDauroh()}setSync();render()};
@@ -352,6 +364,7 @@ async function init(){
   db.doc('meta/settings').onSnapshot(s=>{if(s.metadata.hasPendingWrites||timers['meta/settings'])return;if(s.exists)applySet(s.data());if(!s.metadata.fromCache){lS=true;done()}},fail);
   db.collection('classes').onSnapshot(s=>{if(s.metadata.hasPendingWrites)return;applyDocs(s,'classes','classes');if(!s.metadata.fromCache){lC=true;done()}},fail);
   db.collection('history').onSnapshot(s=>{if(s.metadata.hasPendingWrites)return;applyDocs(s,'hist','history');render()},fail);
+  db.collection('pengajar').onSnapshot(s=>{if(s.metadata.hasPendingWrites)return;s.docs.forEach(d=>{if(timers['pengajar/'+d.id])return;const v=d.data();if(!v)return;if(d.id==='roster'){if(Array.isArray(v.list))S.pj.roster=JSON.parse(JSON.stringify(v.list))}else if(d.id.indexOf('m-')===0)S.pj.months[d.id.slice(2)]=JSON.parse(JSON.stringify(v))});render()},fail);
   db.collection('files').onSnapshot(s=>{if(s.metadata.hasPendingWrites)return;applyDocs(s,'files','files');render()},fail);
 }
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
@@ -398,7 +411,7 @@ function menuHtml(){
     '<div class="m-head">'+reveal(0,'<div class="eyebrow">Berkas-berkas Supervisor MMI Tafaqquh</div>')+reveal(100,'<h2 class="mt">Pilih berkas</h2>')+reveal(180,'<div class="arn" lang="ar" dir="rtl">اختر الملف</div>')+'</div>'+
     '<div class="m-list">'+[
       mbtn('openabs','','c-g',ICO_CLIP,'HASIL ABSENSI SANTRI','Rekap dauroh, nilai, dan riwayat'),
-      mbtn('goto',' data-p="pengajar"','c-y',ICO_TEACH,'HASIL ABSENSI PENGAJAR','Segera hadir')
+      mbtn('goto',' data-p="pengajar"','c-y',ICO_TEACH,'HASIL ABSENSI PENGAJAR','Laporan bulanan per pengajar')
     ].map((h,i)=>reveal(300+i*90,h)).join('')+
     reveal(520,'<div class="m-tools"><div class="m-cap">Alat bantu</div><div class="m-trow">'+
       tbtn(' data-p="santri"','c-b',ICO_USERS,'DATA SANTRI')+tbtn(' data-p="berkas"','c-y',ICO_FILES,'BERKAS EXCEL &amp; WORD')+'</div></div>')+'</div></section>'}
@@ -449,8 +462,135 @@ function santriHtml(){
   return '<section class="menu">'+pbar('sback',cntBox())+phead('Data santri',g.toUpperCase(),g==='Banin'?'بنين':'بنات')+
     '<div class="m-list wide"><div class="row"><span class="hint" style="flex:1;min-width:180px">Ketik satu nama per baris, lalu tekan Simpan.</span><button class="btn sm" data-act="scopyall">Salin semua kelas</button></div>'+
     (L.length?L.map(rosterPanel).join(''):'<div class="panel empty"><b>Belum ada kelas '+g+'</b>Tambahkan kelas di Pengaturan.</div>')+'</div></section>'}
+/* ---------- hasil absensi pengajar (bulanan) ---------- */
+const PSL=['SHUBUH','IDAD','JAM KE-1','JAM KE-2','K. KUNING','IDOFI','MAGHRIB'];
+const PSL2=['Shubuh',"I'dad",'Jam 1','Jam 2','K.Kuning','Idofi','Maghrib'];
+const BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const PJ_NAMES=['UST. ENGKUS','UST. ACA','UST. DJAELANI','UST. AGUS','UST. FIRMAN','UST. HENDRI','UST. FARID','UST. HIFDZI','UST. A.ROSYID','UST. ARIF','UST. ASOFAH','UST. ABDUL TM','UST. ALIFUDDIN','UST. CECEP','UST. DADANG','UST. NURIMAN','UST. AMAN','USTDZH. SILVI','USTDZH. RINDI','USTDZH. ULFAH','USTDZH. DITA','USTDZH. KHODIJAH','USTDZH. ZAKIA','USTDZH. WIWI',
+ 'SKM PUTRA','SKM PUTRI','OPI PUTRA','OPI PUTRI','IRVAN','BADAL UST ASOFWAH','FAIZ','AFIF','DAFA','DIAN','INAYATUL','NABIL.R','SATRIA.A'];
+const defRoster=()=>PJ_NAMES.map((n,i)=>({id:'p'+(i+1),name:n,m:i<24}));
+const z7=()=>[0,0,0,0,0,0,0];
+const EMPTYROW={s:z7(),i:z7(),a:z7(),j:z7(),o:z7()};
+const curKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const getRoster=()=>S.pj.roster||defRoster();
+function roster(){if(!S.pj.roster)S.pj.roster=defRoster();return S.pj.roster}
+const saveRoster=()=>persist('pengajar/roster',()=>({list:S.pj.roster||[]}));
+const saveMonth=k=>persist('pengajar/m-'+k,()=>S.pj.months[k]||null);
+function mon(k){if(!S.pj.months[k])S.pj.months[k]={id:k,t:{},rows:{}};const m=S.pj.months[k];m.t=m.t||{};m.rows=m.rows||{};return m}
+function prow(k,tid){const m=mon(k);const r=m.rows[tid]||(m.rows[tid]={});['s','i','a','j','o'].forEach(f=>{if(!Array.isArray(r[f])||r[f].length!==7)r[f]=z7().map((v,q)=>num((r[f]||[])[q]))});return r}
+const rowOf=(k,tid)=>{const m=S.pj.months[k];return (m&&m.rows&&m.rows[tid])||EMPTYROW};
+const pv=(r,f,q)=>num((r[f]||[])[q]);
+function ptitle(k){const m=S.pj.months[k]||{},t=m.t||{},y=k.slice(0,4),mo=+k.slice(5,7);
+  const dn=String(S.set.dNama||'').replace(/^dauroh\s*/i,'').trim();
+  return {dauroh:t.dauroh!=null?t.dauroh:dn,sem:t.sem!=null?t.sem:String(S.set.dSem||'1'),bulan:t.bulan!=null?t.bulan:BLN[mo-1],tahun:t.tahun!=null?t.tahun:y}}
+const ptext=k=>{const p=ptitle(k);return ('LAPORAN PENGAJAR DAUROH '+p.dauroh+' SEMESTER '+p.sem+' BULAN '+p.bulan+' TAHUN '+p.tahun).replace(/\s+/g,' ').trim().toUpperCase()};
+function pcalc(k,T){
+  const r=rowOf(k,T.id),o={s:0,i:0,a:0,j:0,h:0,sl:[]};
+  for(let q=0;q<7;q++){
+    const s=pv(r,'s',q),i=pv(r,'i',q),a=pv(r,'a',q),j=pv(r,'j',q),off=!!pv(r,'o',q),h=T.m?j-s-i-a:j;
+    o.sl.push({s,i,a,j,h,off});if(off)continue;o.s+=s;o.i+=i;o.a+=a;o.j+=j;o.h+=h}
+  return o}
+const mshift=(k,d)=>{let y=+k.slice(0,4),m=+k.slice(5,7)-1+d;y+=Math.floor(m/12);m=((m%12)+12)%12;return y+'-'+String(m+1).padStart(2,'0')};
+const nz=v=>v?v:'';
+function pjInputs(k,T,r,f,q){return '<input inputmode="numeric" autocomplete="off" data-pj="'+f+'" data-pt="'+T.id+'" data-pq="'+q+'" aria-label="'+esc(T.name)+' '+PSL2[q]+'" value="'+nz(pv(r,f,q))+'">'}
+function pjBody(k,T,c){
+  const r=rowOf(k,T.id);
+  const th='<thead><tr><th></th>'+PSL2.map(n=>'<th>'+n+'</th>').join('')+'<th>Total</th></tr></thead>';
+  const cell=(f,q,cl)=>'<td class="'+(c.sl[q].off?'off ':'')+(cl||'')+'">'+pjInputs(k,T,r,f,q)+'</td>';
+  const rows=T.m?[['Sakit','s'],['Izin','i'],['Alfa','a'],['Total JTM','j']]:[['Jumlah','j']];
+  let h='<div class="scroll"><table class="t pjt">'+th+'<tbody>'+rows.map(x=>'<tr'+(x[1]==='j'?' class="yl"':'')+'><td class="w">'+x[0]+'</td>'+PSL.map((n,q)=>cell(x[1],q)).join('')+'<td class="tt pt-'+x[1]+'">'+c[x[1]]+'</td></tr>').join('');
+  if(T.m)h+='<tr class="yl"><td class="w">Kehadiran</td>'+PSL.map((n,q)=>'<td class="'+(c.sl[q].off?'off':'')+'"><div class="hd0 ph-'+q+(c.sl[q].h<0?' bad':'')+'">'+(c.sl[q].off?'':c.sl[q].h)+'</div></td>').join('')+'<td class="tt pt-h">'+c.h+'</td></tr>';
+  h+='<tr><td class="w">Tidak ada jadwal</td>'+PSL.map((n,q)=>'<td><button class="offb'+(c.sl[q].off?' on':'')+'" data-act="pjoff" data-id="'+T.id+'" data-q="'+q+'" aria-pressed="'+(c.sl[q].off?'true':'false')+'" aria-label="Tidak ada jadwal '+PSL2[q]+'">'+(c.sl[q].off?'Ya':'·')+'</button></td>').join('')+'<td></td></tr></tbody></table></div>'+
+    '<p class="hint" style="margin:8px 0 0">'+(T.m?'Kehadiran dihitung otomatis: Total JTM dikurangi sakit, izin, dan alfa. ':'')+'Kali 2 = <b class="pt-k2">'+(c.h*2)+'</b>. Tombol "Tidak ada jadwal" memberi blok merah pada waktu itu.</p>';
+  return h}
+function pjCard(k,T,n){
+  const c=pcalc(k,T),open=V.po===T.id;
+  return '<div class="panel rp pjc'+(open?' open':'')+'" data-pc="'+T.id+'"><button class="rph" data-act="pjopen" data-id="'+T.id+'"><span class="hint" style="width:24px">'+(n+1)+'</span><b style="flex:1;min-width:0;text-align:left">'+esc(T.name)+'</b>'+
+    '<span class="pill ok">'+(T.m?'Hadir ':'Jumlah ')+'<span class="pc-h">'+c.h+'</span></span>'+(T.m?'<span class="pill '+(c.a?'bad':'')+'">Alfa <span class="pc-a">'+c.a+'</span></span>':'')+'<span class="hint">'+(open?'▴':'▾')+'</span></button>'+
+    (open?'<div class="rpb">'+pjBody(k,T,c)+'</div>':'')+'</div>'}
+function pjRefresh(tid){
+  const k=V.pm,T=getRoster().find(x=>x.id===tid),card=document.querySelector('[data-pc="'+tid+'"]');if(!T||!card)return;
+  const c=pcalc(k,T),set=(s,v)=>{const e=card.querySelector(s);if(e)e.textContent=v};
+  set('.pc-h',c.h);set('.pc-a',c.a);['s','i','a','j','h'].forEach(f=>set('.pt-'+f,c[f]));set('.pt-k2',c.h*2);
+  c.sl.forEach((x,q)=>{const e=card.querySelector('.ph-'+q);if(e){e.textContent=x.off?'':x.h;e.classList.toggle('bad',x.h<0)}})}
+const PGROUP=[[true,'Ustadz & Ustadzah','Ustadz / Ustadzah'],[false,'SKM, OPI & lainnya','SKM, OPI & lainnya']];
+const pgOpts=m=>PGROUP.map(g=>'<option value="'+(g[0]?1:0)+'"'+(g[0]===!!m?' selected':'')+'>'+g[2]+'</option>').join('');
+function pjManage(){
+  const R=getRoster();let n=0;
+  const row=T=>{n++;return '<div class="li" style="gap:6px"><span class="hint" style="width:22px">'+n+'</span><input class="in" style="flex:1;min-width:130px" data-pn="'+T.id+'" value="'+esc(T.name)+'" aria-label="Nama pengajar '+n+'">'+
+      '<select class="in" style="width:auto" data-pty="'+T.id+'" aria-label="Kelompok">'+pgOpts(T.m)+'</select>'+
+      '<button class="btn sm" data-act="pjmv" data-id="'+T.id+'" data-d="-1" aria-label="Naik">↑</button><button class="btn sm" data-act="pjmv" data-id="'+T.id+'" data-d="1" aria-label="Turun">↓</button>'+
+      (V.pdel===T.id?'<button class="btn sm dng" data-act="pjrmok" data-id="'+T.id+'">Ya, hapus</button><button class="btn sm" data-act="pjrmno">Batal</button>':'<button class="btn sm dng" data-act="pjrm" data-id="'+T.id+'">Hapus</button>')+'</div>'};
+  return '<div class="panel pjm"><b>Kelola daftar pengajar</b><p class="hint" style="margin:4px 0 12px">Ustadz dan ustadzah dicatat 5 baris (sakit, izin, alfa, kehadiran, JTM). SKM, OPI, dan lainnya dicatat 1 baris (jumlah). Pengajar baru masuk ke kelompok yang Anda pilih.</p>'+
+    PGROUP.map(g=>{const L=R.filter(T=>!!T.m===g[0]);return '<div class="pjg">'+g[1]+' <span class="hint">('+L.length+')</span></div>'+(L.length?L.map(row).join(''):'<div class="hint" style="padding:6px 0">Belum ada.</div>')}).join('')+
+    '<div class="pjg">Tambah pengajar</div><div class="row"><input class="in" id="pnn" style="flex:1;min-width:160px" placeholder="Nama pengajar baru"><select class="in" id="pnt" style="width:auto" aria-label="Kelompok pengajar baru">'+pgOpts(true)+'</select><button class="btn pri" data-act="pjadd">Tambah</button></div></div>'}
 function pengajarHtml(){
-  return '<section class="menu">'+pbar('sback','')+phead('Berkas supervisor','HASIL ABSENSI PENGAJAR','حضور المدرسين')+'<div class="m-list"><div class="panel empty"><b>Halaman ini masih kosong</b>Sistemnya belum ditentukan. Kalau sudah jelas, kita susun bersama.</div></div></section>'}
+  const k=V.pm||(V.pm=curKey()),R=getRoster(),p=ptitle(k),y=k.slice(0,4),mo=+k.slice(5,7);
+  const fld=(f,l,w)=>'<div><label class="f" for="ptt_'+f+'">'+l+'</label><input class="in" id="ptt_'+f+'" data-ptt="'+f+'" value="'+esc(p[f])+'" style="'+(w||'')+'"></div>';
+  return '<section class="menu">'+pbar('sback','<div class="cnt"><span class="cb">Pengajar <b>'+R.length+'</b></span></div>')+phead('Berkas supervisor','HASIL ABSENSI PENGAJAR','حضور المدرسين')+
+   '<div class="m-list wide"><div class="panel">'+
+    '<div class="row pjmb"><button class="btn sm" data-act="pjmon" data-d="-1" aria-label="Bulan sebelumnya">‹</button><b class="pjmn">'+BLN[mo-1]+' '+y+'</b><button class="btn sm" data-act="pjmon" data-d="1" aria-label="Bulan berikutnya">›</button></div>'+
+    '<div class="pjtitle" id="pjt">'+esc(ptext(k))+'</div>'+
+    '<div class="pjf">'+fld('dauroh','Dauroh')+fld('sem','Semester')+fld('bulan','Bulan')+fld('tahun','Tahun')+'</div>'+
+    '<p class="hint" style="margin:8px 0 12px">Isian di atas yang tadinya ada dalam kurung di judul. Boleh diubah untuk bulan ini.</p>'+
+    '<div class="row"><button class="btn pri" data-act="pjx">Ekspor Excel</button><button class="btn" data-act="pjwa"><span class="waic">'+WA_SVG+'</span> WhatsApp</button><span class="sp"></span><button class="btn sm" data-act="pjpe">'+(V.pe?'Tutup daftar':'Kelola pengajar')+'</button></div></div>'+
+   (V.pe?pjManage():'')+
+   (R.length?(()=>{let n=0;return PGROUP.map(g=>{const L=R.filter(T=>!!T.m===g[0]);return L.length?'<div class="pjg">'+g[1]+' <span class="hint">('+L.length+')</span></div>'+L.map(T=>pjCard(k,T,n++)).join(''):''}).join('')})():'<div class="panel empty"><b>Belum ada pengajar</b>Tambahkan lewat Kelola pengajar.</div>')+'</div></section>'}
+function pjText(k){
+  const lines=[ptext(k),''];
+  getRoster().forEach((T,i)=>{const c=pcalc(k,T);lines.push((i+1)+'. '+T.name+' - '+(T.m?'Hadir '+c.h+', Sakit '+c.s+', Izin '+c.i+', Alfa '+c.a+', JTM '+c.j:'Jumlah '+c.h)+', Kali 2 '+(c.h*2))});
+  return lines.join('\n')}
+function pjWa(){
+  const k=V.pm,txt=pjText(k),b=waHref(),href=/wa\.me/.test(b)?b+(b.indexOf('?')<0?'?':'&')+'text='+encodeURIComponent(txt):b;
+  modal('<h3>Kirim lewat WhatsApp</h3><p class="hint">Ringkasan laporan bulan ini. Tekan Buka WhatsApp, lalu pilih penerimanya. Kalau pesannya tidak terisi, salin teks di bawah lalu tempel.</p><textarea class="in" id="cpbox" rows="9" readonly>\n'+esc(txt)+'</textarea><div class="row" style="margin-top:12px"><a class="btn pri" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">Buka WhatsApp</a><button class="btn" data-act="pjcopy">Salin teks</button><span class="sp"></span><button class="btn" data-act="close">Tutup</button></div>')}
+async function buildPjXlsx(){
+  if(!dl){toast('Unduhan tidak tersedia di tampilan ini');return}
+  if(!window.ExcelJS){toast('Pustaka Excel belum termuat, coba lagi sebentar lagi');return}
+  const k=V.pm||curKey(),R=getRoster(),wb=new ExcelJS.Workbook();
+  const ws=wb.addWorksheet('Laporan Pengajar',{views:[{state:'frozen',xSplit:3,ySplit:4}],pageSetup:{orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0}});
+  const font=o=>Object.assign({name:'Cambria',size:11},o||{});
+  const fill=h=>({type:'pattern',pattern:'solid',fgColor:{argb:'FF'+h}});
+  const th={style:'thin',color:{argb:'FF000000'}},BD={top:th,left:th,bottom:th,right:th};
+  const st=(c,f,o)=>{o=o||{};c.font=font(o.font);c.alignment=Object.assign({horizontal:'center',vertical:'middle',wrapText:true},o.al);c.border=BD;if(f)c.fill=fill(f)};
+  const W=[5,24,14,10.5,10.5,10.5,10.5,10.5,10.5,10.5,17,10,17];W.forEach((w,i)=>ws.getColumn(i+1).width=w);
+  ws.mergeCells(1,1,3,13);st(ws.getCell(1,1),null,{font:{bold:true,size:14}});ws.getCell(1,1).value=ptext(k);
+  for(let r=1;r<=3;r++)for(let c=1;c<=13;c++)st(ws.getCell(r,c),null,{font:{bold:true,size:14}});
+  const HD=['NO','PENGAJAR','KETERANGAN'].concat(PSL,['TOTAL KETERANGAN','KALI 2','TOTAL KESELURUHAN']);
+  HD.forEach((t,i)=>{const c=ws.getCell(4,i+1);c.value=t;st(c,'76923C',{font:{bold:true}})});
+  ws.getRow(4).height=36;
+  const L=['D','E','F','G','H','I','J'],NF='0;-0;;@',Y='FFFF00',RD='FF0000';
+  let r=5;
+  R.forEach((T,n)=>{
+    const c=pcalc(k,T),rec=rowOf(k,T.id),rows=T.m?5:1;
+    for(let x=0;x<rows;x++)for(let col=1;col<=13;col++){const cl=ws.getCell(r+x,col);st(cl,null,{al:col===2?{horizontal:'left'}:null});cl.numFmt=NF}
+    if(T.m){
+      ws.mergeCells(r,1,r+4,1);ws.mergeCells(r,2,r+4,2);
+      ws.getCell(r,1).value=n+1;ws.getCell(r,2).value=T.name;
+      ['SAKIT','IZIN','ALFA','KEHADIRAN','TOTAL JTM'].forEach((t,x)=>{ws.getCell(r+x,3).value=t;ws.getCell(r+x,3).alignment={horizontal:'left',vertical:'middle'}});
+      c.sl.forEach((sl,q)=>{
+        const col=4+q;
+        if(!sl.off){
+          if(sl.s)ws.getCell(r,col).value=sl.s;if(sl.i)ws.getCell(r+1,col).value=sl.i;if(sl.a)ws.getCell(r+2,col).value=sl.a;if(sl.j)ws.getCell(r+4,col).value=sl.j;
+          ws.getCell(r+3,col).value={formula:L[q]+(r+4)+'-'+L[q]+r+'-'+L[q]+(r+1)+'-'+L[q]+(r+2),result:sl.h}}});
+      [[0,c.s],[1,c.i],[2,c.a],[3,c.h],[4,c.j]].forEach(x=>{ws.getCell(r+x[0],11).value={formula:'SUM(D'+(r+x[0])+':J'+(r+x[0])+')',result:x[1]}});
+      ws.getCell(r+3,12).value={formula:'K'+(r+3)+'*2',result:c.h*2};
+      for(let col=11;col<=13;col++)ws.getCell(r+3,col).fill=fill(Y);
+      for(let col=3;col<=13;col++)ws.getCell(r+4,col).fill=fill(Y);
+      c.sl.forEach((sl,q)=>{if(sl.off)for(let x=0;x<5;x++)ws.getCell(r+x,4+q).fill=fill('FF0000')});
+    }else{
+      ws.getCell(r,1).value=n+1;ws.getCell(r,2).value=T.name;ws.getCell(r,3).value='JUMLAH';ws.getCell(r,3).alignment={horizontal:'left',vertical:'middle'};
+      c.sl.forEach((sl,q)=>{if(!sl.off&&sl.j)ws.getCell(r,4+q).value=sl.j});
+      ws.getCell(r,11).value={formula:'SUM(D'+r+':J'+r+')',result:c.h};ws.getCell(r,12).value={formula:'K'+r+'*2',result:c.h*2};
+      for(let col=11;col<=13;col++)ws.getCell(r,col).fill=fill(Y);
+      c.sl.forEach((sl,q)=>{if(sl.off)ws.getCell(r,4+q).fill=fill('FF0000')});
+    }
+    r+=rows});
+  try{
+    const buf=await wb.xlsx.writeBuffer();
+    await dl.save({filename:'Laporan Pengajar - '+BLN[+k.slice(5,7)-1]+' '+k.slice(0,4)+'.xlsx',data:new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})});
+    toast('File Excel siap');
+  }catch(e){if(!e||e.code!=='declined')toast('Ekspor gagal: '+((e&&e.message)||'coba lagi'))}
+}
 const fmtSize=b=>b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1)+' MB';
 function berkasHtml(){
   const F=Object.values(S.files).sort((a,b)=>b.ts-a.ts),bf=V.bf||'all',L=F.filter(f=>bf==='all'||f.ext===bf);
@@ -519,7 +659,7 @@ function render(force){
   const pg=V.page||'landing';
   $('.top').hidden=$('#tabs').hidden=$('#app').hidden=pg!=='app';$('#stage').hidden=pg==='app';
   if(pg!=='app'){
-    if(pg==='santri'||pg==='berkas'){
+    if(pg==='santri'||pg==='berkas'||pg==='pengajar'){
       const a=document.activeElement;
       if(!force&&a&&a.closest&&a.closest('#stage')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;
       stage(pg,true);return}
@@ -874,6 +1014,18 @@ document.addEventListener('click',e=>{
     else commitRoster(k.id,plan.students)}
   else if(a==='sconfirm'){if(V.plan){commitRoster(V.plan.cid,V.plan.students);V.plan=null}$('#layer').innerHTML=''}
   else if(a==='bf'){V.bf=el.dataset.t;R()}
+  else if(a==='pjmon'){V.pm=mshift(V.pm||curKey(),+el.dataset.d);V.po=null;R()}
+  else if(a==='pjopen'){V.po=V.po===el.dataset.id?null:el.dataset.id;R()}
+  else if(a==='pjoff'){const r=prow(V.pm,el.dataset.id),q=+el.dataset.q;r.o[q]=r.o[q]?0:1;saveMonth(V.pm);R()}
+  else if(a==='pjpe'){V.pe=!V.pe;V.pdel=null;R()}
+  else if(a==='pjadd'){const n=($('#pnn').value||'').trim().replace(/\s+/g,' ');if(!n){toast('Isi nama pengajar dulu');return}const L=roster(),m=$('#pnt').value==='1',nt={id:uid(),name:n,m:m};if(m){let at=-1;L.forEach((x,i)=>{if(x.m)at=i});L.splice(at+1,0,nt)}else L.push(nt);saveRoster();toast('Pengajar ditambahkan');R()}
+  else if(a==='pjmv'){const L=roster(),i=L.findIndex(x=>x.id===el.dataset.id),dd=+el.dataset.d;let j=i+dd;while(j>=0&&j<L.length&&!!L[j].m!==!!L[i].m)j+=dd;if(i>=0&&j>=0&&j<L.length){const t=L[i];L[i]=L[j];L[j]=t;saveRoster();R()}}
+  else if(a==='pjrm'){V.pdel=el.dataset.id;R()}
+  else if(a==='pjrmno'){V.pdel=null;R()}
+  else if(a==='pjrmok'){const L=roster(),i=L.findIndex(x=>x.id===el.dataset.id);if(i>=0)L.splice(i,1);V.pdel=null;if(V.po===el.dataset.id)V.po=null;saveRoster();toast('Pengajar dihapus dari daftar');R()}
+  else if(a==='pjx')buildPjXlsx();
+  else if(a==='pjwa')pjWa();
+  else if(a==='pjcopy'){const b=$('#cpbox');const txt=b?b.value.replace(/^\n/,''):'';try{navigator.clipboard.writeText(txt).then(()=>toast('Teks disalin'),()=>{b.select();toast('Tahan lalu pilih Salin')})}catch(er){if(b){b.select();toast('Tahan lalu pilih Salin')}}}
   else if(a==='fopen')openFile(el.dataset.id);
   else if(a==='fedit'){const m=S.files[el.dataset.id];V.fedit=el.dataset.id;V.fedv=m?(m.title||String(m.name).replace(/\.[^.]+$/,'')):'';render(true);const i=$('#fe_'+el.dataset.id);if(i){i.focus();i.select()}}
   else if(a==='fcancel'){V.fedit=null;V.fedv='';render(true)}
@@ -894,6 +1046,9 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{
   const t=e.target,d=t.dataset,c=ctx();
   if(d.hl&&S.hist[d.hl]){S.hist[d.hl].label=t.value;saveHist(d.hl);return}
+  if(d.pj){const k=V.pm,r=prow(k,d.pt);r[d.pj][+d.pq]=num(t.value);saveMonth(k);pjRefresh(d.pt);return}
+  if(d.ptt){const m=mon(V.pm);m.t[d.ptt]=t.value;saveMonth(V.pm);const e=$('#pjt');if(e)e.textContent=ptext(V.pm);return}
+  if(d.pn){const T=roster().find(x=>x.id===d.pn);if(T){T.name=t.value;saveRoster()}return}
   if(d.rt){V.draft[d.rt]=t.value;const h=document.querySelector('[data-rc="'+d.rt+'"]');if(h)h.textContent=parseNames(t.value).length+' nama · belum disimpan';return}
   if(d.ft!==undefined){V.ftitle=t.value;return}
   if(d.fe!==undefined){V.fedv=t.value;return}
@@ -913,6 +1068,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset,c=S.classes[V.cid];
+  if(d.pty){const T=roster().find(x=>x.id===d.pty);if(T){T.m=t.value==='1';const L=roster();L.sort((x,y)=>(y.m?1:0)-(x.m?1:0));saveRoster();V.po=null;render(true)}return}
   if(t.id==='hf'){V.hf=t.value;render(true);return}
   if(t.id==='fup'){uploadFiles(t.files).then(()=>{t.value=''});return}
   if(d.rn&&c){const s=c.students.find(x=>x.id===d.rn),n=t.value.trim();if(s&&n){s.name=n;saveClass(c.id)}else if(s)t.value=s.name;return}
